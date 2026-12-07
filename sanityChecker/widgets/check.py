@@ -75,9 +75,11 @@ class CheckTreeItem(QTreeWidgetItem):
             return
 
         self.run()
+        if self.check.status() != Status.FAIL:
+            return
+
         self.check.fix()
         self.run()
-        self.format_widget()
 
     def format_widget(self):
         """Visually format widget based on status."""
