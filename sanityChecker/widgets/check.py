@@ -29,6 +29,7 @@ class CheckTreeItem(QTreeWidgetItem):
         super().__init__(parent, *args)
         self._name = name
         self._check = check
+        self._has_run = False
         self.setText(0, name)
         self.setIcon(0, check.stand_by_icon())
         self.set_text_color(0, QColor(235, 235, 235))
@@ -49,6 +50,11 @@ class CheckTreeItem(QTreeWidgetItem):
         """Returns check object for this widget."""
         return self._check
 
+    @property
+    def has_run(self) -> bool:
+        """Returns whether this check item has been executed since last reset."""
+        return self._has_run
+
     def status(self):
         """Returns status of this check."""
         return self.check.status()
@@ -65,7 +71,12 @@ class CheckTreeItem(QTreeWidgetItem):
         """Run checks inside this category groups."""
         log.info(f'Running Check: {self.name()}')
         self.reset_state()
-        self.check.run()
+        try:
+            self.check.run()
+        except Exception:
+            self.reset_state()
+            raise
+        self._has_run = True
         self.format_widget()
 
     def fix(self):
@@ -78,7 +89,11 @@ class CheckTreeItem(QTreeWidgetItem):
         if self.check.status() != Status.FAIL:
             return
 
-        self.check.fix()
+        try:
+            self.check.fix()
+        except Exception:
+            self.reset_state()
+            raise
         self.run()
 
     def format_widget(self):
@@ -113,6 +128,7 @@ class CheckTreeItem(QTreeWidgetItem):
     def reset_state(self):
         """Resets css state and check state."""
         self.check.reset()
+        self._has_run = False
         self.setIcon(0, Icons.widget_check)
         self.setText(0, self.name())
         self.setIcon(0, self.check.stand_by_icon())

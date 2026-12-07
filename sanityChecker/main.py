@@ -21,6 +21,11 @@ from sanityChecker.resources.resources import Icons, PIXMAP, ui_style_button
 from sanityChecker.resources.logger import sanity_stream_logger
 from sanityChecker.resources.log_widget import QtLogger
 from sanityChecker.libs.enums import severity_colors, SeverityLevels, Status
+from sanityChecker.libs.summary import (
+    CheckResultSnapshot,
+    extract_node_names,
+    summarize_category,
+)
 from sanityChecker.version import __qt__, version, app_name, ui_file
 
 
@@ -56,11 +61,14 @@ class SanityChecker(QMainWindow):
         ui_style_button(self.ui, self.ui.btn_run_selected, Icons.button_run)
         ui_style_button(self.ui, self.ui.btn_clear, Icons.button_clear)
         self.ui.pb_error_level.setVisible(0)
+        self.ui.lbl_failed_nodes.setToolTip(
+            'Unique failed node names reported in this category'
+        )
 
     def clear_ui(self):
         """Resets visual state for groups and checks."""
         self.tree_controller.clear_tree()
-        self._set_Icons_for_checks('stand_by')
+        self._set_Icons_for_checks(Status.STAND_BY.value)
         self.ui.grp_category.setTitle('Category')
         self.ui.lbl_failed_nodes.setText('0')
         log.info(' '.join([app_name, version]))
@@ -76,8 +84,10 @@ class SanityChecker(QMainWindow):
         selected = item[0]
         if selected.item_type == 'category':
             self.run_category(selected)
-        elif selected.item_type in ('group', 'check'):
-            selected.run()
+        elif selected.item_type == 'group':
+            self.run_group(selected)
+        elif selected.item_type == 'check':
+            self.run_check(selected)
         else:
             log.warning('Select a category, group, or check to run')
 
@@ -87,8 +97,9 @@ class SanityChecker(QMainWindow):
         self.ui.lbl_check_level.setText('0')
         self.ui.pb_error_level.setVisible(0)
         self.ui.te_error_description.clear()
-        if item.item_type == 'category':
-            self.ui.grp_category.setTitle(item.name())
+        category = self._category_for_item(item)
+        if category is not None:
+            self.update_category_summary(category)
         if item.item_type == 'check':
             self.ui.lbl_check_name.setText(item.check.name())
             self.ui.lbl_check_level.setText(str(item.check.level()))
@@ -134,20 +145,20 @@ class SanityChecker(QMainWindow):
                 Icons.button_run, 'Run Checks on this Group', self.menu
             )
             self.menu.addAction(action_run_group)
-            action_run_group.triggered.connect(lambda: item.run())
+            action_run_group.triggered.connect(lambda: self.run_group(item))
             self.menu.addSeparator()
 
         if item.item_type == 'check':
             action_run_check = QAction(Icons.button_run, 'Run this Check', self.menu)
             self.menu.addAction(action_run_check)
-            action_run_check.triggered.connect(lambda: item.run())
+            action_run_check.triggered.connect(lambda: self.run_check(item))
             self.menu.addSeparator()
 
             action_fix_check = QAction(
                 Icons.menu_fix, 'Fix && Re-Run this check', self.menu
             )
             self.menu.addAction(action_fix_check)
-            action_fix_check.triggered.connect(lambda: item.fix())
+            action_fix_check.triggered.connect(lambda: self.fix_check(item))
             self.menu.addSeparator()
 
             action_show_hint = QAction(Icons.menu_hint, 'Show Hint', self.menu)
@@ -160,23 +171,69 @@ class SanityChecker(QMainWindow):
     def run_category(self, item: QTreeWidgetItem):
         """Runs a complete category."""
         log.process('-' * 50)
-        failed_nodes = 0
-        self._set_Icons_for_checks('pass')
-        item.run()
+        try:
+            item.run()
+        finally:
+            self.update_category_summary(item)
 
-        # flag Icons for failed checks
-        for group in item.get_children():
-            for check_widget in group.get_children():
-                if check_widget.status() != Status.PASS:
-                    failed_nodes += 1
-                    if check_widget.check.level() == SeverityLevels.CRITICAL.value:
-                        self.ui.lbl_icon_1.setPixmap(PIXMAP['fail'])
-                    if check_widget.check.level() == SeverityLevels.HIGH.value:
-                        self.ui.lbl_icon_2.setPixmap(PIXMAP['fail'])
-                    if check_widget.check.level() == SeverityLevels.MODERATE.value:
-                        self.ui.lbl_icon_3.setPixmap(PIXMAP['fail'])
+    def run_group(self, item: QTreeWidgetItem):
+        """Runs all checks in a group and refreshes its category summary."""
+        try:
+            item.run()
+        finally:
+            self.update_category_summary(self._category_for_item(item))
 
-        self.ui.lbl_failed_nodes.setText(str(failed_nodes))
+    def run_check(self, item: QTreeWidgetItem):
+        """Runs a single check and refreshes its category summary."""
+        try:
+            item.run()
+        finally:
+            self.update_category_summary(self._category_for_item(item))
+
+    def fix_check(self, item: QTreeWidgetItem):
+        """Runs autofix on a single check and refreshes its category summary."""
+        try:
+            item.fix()
+        finally:
+            self.update_category_summary(self._category_for_item(item))
+
+    def _category_for_item(self, item: QTreeWidgetItem):
+        """Return the owning category item for any tree item, or None."""
+        current = item
+        while current is not None:
+            if getattr(current, 'item_type', None) == 'category':
+                return current
+            parent_attr = getattr(current, 'parent', None)
+            current = parent_attr() if callable(parent_attr) else parent_attr
+        return None
+
+    def update_category_summary(self, category_item: QTreeWidgetItem):
+        """Refresh category summary count and severity icons from current results."""
+        if category_item is None:
+            return
+
+        snapshots = [
+            CheckResultSnapshot(
+                level=check_widget.check.level(),
+                failed_nodes=extract_node_names(check_widget.check.nodes()),
+                has_run=check_widget.has_run,
+            )
+            for group in category_item.get_children()
+            for check_widget in group.get_children()
+        ]
+        summary = summarize_category(snapshots)
+
+        self.ui.grp_category.setTitle(category_item.name())
+        self.ui.lbl_failed_nodes.setText(str(summary.failed_node_count))
+        self.ui.lbl_icon_1.setPixmap(
+            PIXMAP[summary.severity_status[SeverityLevels.CRITICAL].value]
+        )
+        self.ui.lbl_icon_2.setPixmap(
+            PIXMAP[summary.severity_status[SeverityLevels.HIGH].value]
+        )
+        self.ui.lbl_icon_3.setPixmap(
+            PIXMAP[summary.severity_status[SeverityLevels.MODERATE].value]
+        )
 
     def _set_Icons_for_checks(self, icon_name: str):
         """Sets Icons for check icon status."""

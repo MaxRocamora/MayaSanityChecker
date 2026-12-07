@@ -104,6 +104,8 @@ Custom Categories can be created just by editing this dictionary.
 
 # UI
 
+The category summary **Failed Nodes** counter reports the number of unique failed node names returned by checks in the active category (deduplicated by reported name string without extra Maya calls to resolve short/long paths).
+
 # Custom Checks
 
 1. Create a new python file in the `sanityChecker/checks` folder.

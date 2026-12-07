@@ -65,8 +65,12 @@ class CategoryTreeItem(QTreeWidgetItem):
         """Run checks inside this category groups."""
         log.info(f'Running Checks for {self.name()}')
         self.setIcon(0, Icons.check)
-        for group_widget in self.get_children():
-            group_widget.run()
+        try:
+            for group_widget in self.get_children():
+                group_widget.run()
+        except Exception:
+            self.reset_state()
+            raise
 
         self.setIcon(0, self.icon())
         log.done('Category Checks Completed.')
@@ -74,3 +78,9 @@ class CategoryTreeItem(QTreeWidgetItem):
     def fix(self):
         """Fix and re-run checks for this category."""
         log.warning('Run & Fix must be called from a single check')
+
+    def reset_state(self):
+        """Resets category icon and child group states."""
+        self.setIcon(0, self.icon())
+        for group_widget in self.get_children():
+            group_widget.reset_state()
