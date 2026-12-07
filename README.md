@@ -1,7 +1,7 @@
 Maya Sanity Checker
 -------------------
 
-![preview](https://github.com/MaxRocamora/MayaSanityChecker/blob/master/sanityChecker/resources/images/tool_img.png)
+![preview](sanityChecker/resources/images/tool_img.png)
 
 # Description
 This tool aims to check the sanity of the scene in Maya.  
@@ -11,17 +11,34 @@ The checks can be added or removed from the configuration file, same for categor
 **The best use case for this tool is to check the scene before publishing or sharing it with others.**  
 **Note:** Most of the checks are configured to my day to day needs, but you can edit the checks as per your requirements.
 
-## Install (Maya 2025+)
+## Requirements
 
-Requires Maya 2025 or newer (Python 3.11, PySide6). PySide2 / older Maya versions are not supported since v5.0.0; use v4.4.0 for them.
+- Maya 2025 or 2026 (Python 3.11, PySide6 6.5 bundled with Maya).
+- PySide2 and Maya 2024 or older are not supported since v5.0.0; use v4.4.0 for them.
 
-copy 'sanityChecker' folder into users/maya scripts folder
+## Install
 
-+ Run Python Command
+Make the `sanityChecker` package importable in Maya using one of these options:
+
+- **Scripts folder:** copy the `sanityChecker` folder into your Maya user scripts folder
+  (for example `Documents/maya/2026/scripts`).
+- **Maya.env:** add the repository root (the folder that contains `sanityChecker`) to
+  `PYTHONPATH`, for example `PYTHONPATH = D:/tools/MayaSanityChecker`.
+- **Arcane3 pipeline:** the Arcane Maya plugin adds every subfolder of
+  `ARCANE_EXTRA_TOOLS_MAYA` to the Python path, so placing this repository as
+  `{ARCANE_EXTRA_TOOLS_MAYA}/MayaSanityChecker` is enough. The Arcane shelf already
+  includes a **Sanity Checker** button.
+
+## Launch
+
+Run this Python command, or use it as a shelf button command:
+
 ```python
-    import sanityChecker.main as SanityChecker
-    SanityChecker.load()
+import sanityChecker.main as sanity_checker
+sanity_checker.load()
 ```
+
+Launching again closes the open window and opens a fresh one.
 
 ---
 
@@ -100,22 +117,91 @@ I recommend editing the checks as per your requirements.
 
 # Configuration
 
-To add or remove checks, you can edit the `sanityChecker/config/config.py` file.
-Just add or remove the name of the check from the `CHECKS` list from the Category.
-Custom Categories can be created just by editing this dictionary.
+Categories and their checks are defined in the `CHECKS` dictionary in
+`sanityChecker/config/config.py`:
+
+```python
+CHECKS = {
+    'scene': ['history', 'unknown_nodes'],
+    'my_test_suite': ['subdivision_limit'],
+}
+```
+
+- Each key is a category shown at the top level of the tree.
+- Each value lists check names. A check name is the file name of its module in
+  `sanityChecker/maya_checks`, without `.py`.
+- A check can appear in several categories; each category gets its own instance.
+- Inside a category, checks are grouped by the `group` defined in each check.
+- On launch, the log reports how many checks were loaded and warns about any configured
+  name that does not match a check module.
 
 # UI
 
-The category summary **Failed Nodes** counter reports the number of unique failed node names returned by checks in the active category (deduplicated by reported name string without extra Maya calls to resolve short/long paths).
+- Select a category, group or check and press the run button, or use the right-click menu.
+- Right-click a check to **Fix & Re-Run this check** (checks with autofix only) or **Show Hint**.
+- Failed checks list the flagged nodes; click a node to select it in Maya.
+- Group icons and the category summary update after every run or fix.
+- The category summary **Failed Nodes** counter reports the number of unique failed node
+  names returned by checks in the active category (deduplicated by reported name string
+  without extra Maya calls to resolve short/long paths).
+- The clear button resets all results.
 
 # Custom Checks
 
-1. Create a new python file in the `sanityChecker/checks` folder.
-2. Create a new class that inherits from `sanityChecker.libs.check`.
-3. Set the required variables in the class.
-4. Implement the `run` method in the class.
-5. Implement the `fix` method in the class if can have autofix.
-6. Add the check to the configuration file.
+1. Create a new module in `sanityChecker/maya_checks`, for example `my_check.py`.
+   Files starting with `_` are ignored.
+2. Define a class named `Check` that subclasses `sanityChecker.libs.check.Check`.
+3. Implement `run()`: call `self.reset()`, then `self.add_failed_node(node_name)` for
+   every problem found.
+4. If the check can be fixed automatically, set `autofix = True` and implement `fix()`
+   using `node.name()` for each node in `self.nodes()`.
+5. Add the module name (`my_check`) to one or more categories in `config.py`.
+
+```python
+import maya.cmds as cmds
+
+from sanityChecker.libs.check import Check
+from sanityChecker.libs.enums import CategoryGroups, SeverityLevels
+from sanityChecker.maya.helpers import get_scene_mesh_transform_nodes
+
+name = 'History on Mesh'
+group = CategoryGroups.MESHES  # SCENE, NODES, MESHES, NAMING or MAPS
+description = 'Mesh with history nodes'
+level = SeverityLevels.HIGH  # LOW, MODERATE, HIGH or CRITICAL
+autofix = True
+hint = 'Delete the history of your meshes'
+
+
+class Check(Check):
+    def __init__(self):
+        super().__init__(name, group, description, level, autofix, hint)
+
+    def run(self):
+        self.reset()
+        for node in get_scene_mesh_transform_nodes():
+            history = cmds.listHistory(node)
+            if history and len(history) > 1:
+                self.add_failed_node(node)
+
+    def fix(self):
+        for node in self.nodes():
+            cmds.delete(node.name(), constructionHistory=True)
+```
+
+Modules that fail to import or have no `Check` class are skipped with a warning in the log.
+
+# Testing
+
+Unit tests run outside Maya with [uv](https://docs.astral.sh/uv/). Maya is stubbed, and
+PySide6 6.5 is installed only as a development dependency:
+
+```shell
+uv sync
+uv run pytest
+```
+
+Maya scenes for manually testing individual checks are in `sanityChecker/tests`
+(see its `readme.md`).
 
 ## Changelog (v5.0.0)
 
