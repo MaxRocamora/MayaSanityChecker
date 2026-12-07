@@ -37,16 +37,29 @@ class TreeController:
         # Load checks into each category/group
         loaded_checks = check_loader()
         loaded_names = {check.filename() for check in loaded_checks}
-        self._startup_self_check(loaded_names)
 
         for check in loaded_checks:
+            first_placement = True
             for key in CHECKS.keys():
                 if check.filename() in CHECKS[key]:
-                    self.checks[key][check.group()].append(check)
+                    if first_placement:
+                        instance = check
+                        first_placement = False
+                    else:
+                        try:
+                            instance = type(check)()
+                        except Exception as e:
+                            raise RuntimeError(
+                                f'Failed instantiating Check {check.filename()} '
+                                f'for category {key}: {e}'
+                            ) from e
+                    self.checks[key][check.group()].append(instance)
 
         # load categories into tree
         for key in CHECKS.keys():
             CategoryTreeItem(self.tree, name=key, checks=self.checks[key])
+
+        self._startup_self_check(loaded_names)
 
     def _startup_self_check(self, loaded_names: set[str]):
         """Log startup diagnostics for configured and loaded checks."""

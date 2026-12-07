@@ -112,6 +112,7 @@ class CheckTreeItem(QTreeWidgetItem):
 
     def reset_state(self):
         """Resets css state and check state."""
+        self.check.reset()
         self.setIcon(0, Icons.widget_check)
         self.setText(0, self.name())
         self.setIcon(0, self.check.stand_by_icon())

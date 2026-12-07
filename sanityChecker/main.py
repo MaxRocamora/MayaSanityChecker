@@ -67,16 +67,19 @@ class SanityChecker(QMainWindow):
         log.hint('Select your category, open context menu and select [Run]')
 
     def run_category_button(self):
-        """Runs selected category."""
+        """Runs selected category, group, or check."""
         item = self.ui.main_tree.selectedItems()
         if not item:
             log.warning('Select a category first')
             return
 
-        if item[0].item_type == 'category':
-            self.run_category(item[0])
+        selected = item[0]
+        if selected.item_type == 'category':
+            self.run_category(selected)
+        elif selected.item_type in ('group', 'check'):
+            selected.run()
         else:
-            item[0].run()
+            log.warning('Select a category, group, or check to run')
 
     def item_clicked(self, item: QTreeWidgetItem, column):
         """Click callback on tree widgets."""

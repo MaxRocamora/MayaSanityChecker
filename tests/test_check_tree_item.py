@@ -146,6 +146,10 @@ class FakeCheck:
         """Return current flagged nodes."""
         return self._nodes
 
+    def reset(self):
+        """Clear flagged nodes."""
+        self._nodes = []
+
     def run(self):
         """Run a simulated scan."""
         self.events.append('run')
@@ -333,3 +337,24 @@ def test_fix_warns_and_returns_when_no_autofix(check_module, monkeypatch):
 
     assert check.events == []
     assert warnings == ['Manual Check must be fixed manually']
+
+
+def test_reset_state_clears_findings_and_appearance(check_module):
+    """Resetting a check item should clear both check findings and UI state."""
+    check = FakeCheck(
+        name='Dirty Check', autofix=True, scan_results=[['pCube1', 'pCube2']]
+    )
+    item = check_module.CheckTreeItem(None, name='Dirty Check', check=check)
+    item.run()
+    assert item.status() == Status.FAIL
+    assert len(check.nodes()) == 2
+    assert item.childCount() == 2
+
+    item.reset_state()
+
+    assert check.nodes() == []
+    assert item.status() == Status.PASS
+    assert item.childCount() == 0
+    assert item.text(0) == 'Dirty Check'
+    assert item._icons[0].path == 'stand_by'
+    _assert_text_color(item, check_module.PYSIDE_VERSION, (235, 235, 235))
