@@ -35,9 +35,13 @@ class QtLogger(logging.Handler):
         self.widget = QPlainTextEdit(parent)
         layout_widget.addWidget(self.widget)
 
-        # add loggers handlers to the widget
+        # add loggers handlers to the widget, dropping handlers leaked by previous
+        # windows (deleted without closeEvent, or from a reloaded module)
         self.loggers = []
         for log in loggers:
+            for handler in list(log.handlers):
+                if type(handler).__name__ == type(self).__name__:
+                    log.removeHandler(handler)
             self.loggers.append(log)
             log.addHandler(self)
 
@@ -55,10 +59,11 @@ class QtLogger(logging.Handler):
         self.setFormatter(logging.Formatter('%(levelname)-7s | %(message)s'))
 
     def close(self):
-        """Removes all handlers from this widget."""
+        """Detaches this handler from its loggers."""
         for logger in self.loggers:
-            if logger is not None:
-                logger.removeHandler(self)
+            logger.removeHandler(self)
+        self.loggers = []
+        super().close()
 
     def emit(self, record: logging.LogRecord):
         """Writes the message formatted, uses font color based on error level number.

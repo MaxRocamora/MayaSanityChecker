@@ -2,8 +2,6 @@
 # Maya Sanity Checker / Maximiliano Rocamora
 # https://github.com/MaxRocamora/SanityChecker
 # ----------------------------------------------------------------------------------------
-import maya.cmds as cmds
-
 from PySide6.QtCore import Qt
 from PySide6 import QtUiTools
 from PySide6.QtWidgets import QMenu, QMainWindow, QTreeWidgetItem
@@ -27,23 +25,26 @@ log = sanity_stream_logger('SanityChecker')
 
 
 class SanityChecker(QMainWindow):
-    def __init__(self, parent=get_maya_window()):
-        """Main Qt App for Sanity Checker.."""
+    def __init__(self, parent=None):
+        """Main Qt App for Sanity Checker."""
+        if parent is None:
+            parent = get_maya_window()
         super().__init__(parent)
         self.setAttribute(Qt.WA_DeleteOnClose, True)
         self.setObjectName(__qt__)
         self.ui = QtUiTools.QUiLoader().load(ui_file)
         self.setFixedSize(self.ui.maximumWidth(), self.ui.maximumHeight())
         self.setCentralWidget(self.ui)
-        self.move(parent.geometry().center() - self.ui.geometry().center())
+        if parent is not None:
+            self.move(parent.geometry().center() - self.ui.geometry().center())
         self.setWindowIcon(Icons.app)
         self.setWindowTitle(' '.join([app_name, version]))
-        self.show()
 
         self.loggers = QtLogger(self, self.ui.log_layout, [log])
         self.tree_controller = TreeController(self.ui.main_tree)
         self.set_connections_and_css()
         self.clear_ui()
+        self.show()
 
     def set_connections_and_css(self):
         """Sets connections for UI elements."""
@@ -254,7 +255,8 @@ class SanityChecker(QMainWindow):
 
 
 def load():
-    """Load sanity checker UI."""
-    if cmds.window(__qt__, q=1, ex=1):
-        cmds.deleteUI(__qt__)
-    SanityChecker()
+    """Load sanity checker UI, closing any open instance first."""
+    parent = get_maya_window()
+    for window in parent.findChildren(QMainWindow, __qt__):
+        window.close()
+    return SanityChecker(parent)

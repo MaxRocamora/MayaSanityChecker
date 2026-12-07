@@ -11,8 +11,12 @@ Minimum Maya 2025 (Python 3.11); load(), custom checks and configuration unchang
 Verified offscreen with real PySide6 6.5.3 (ui load + tree build).
 Pending: validate inside Maya 2025 and 2026.
 
-3. Simplify startup and logging
-Check launch, close and relaunch behavior; prevent duplicate windows, handlers and messages.
+3. Simplify startup and logging — done
+load() closes existing windows (found by object name under the Maya window) before opening a new one.
+Maya window resolved at launch, not import; window shown only after UI, logger and tree are built.
+Logger configured once per name (no duplicate stream handlers, no global Logger class patching).
+New log widget drops handlers leaked by windows deleted without closeEvent (deleteUI) or module reloads.
+Covered by tests/test_startup.py with real PySide6 offscreen. Pending: confirm inside Maya.
 
 4. Improve documentation
 Update the README’s installation, configuration, custom-check and testing instructions.

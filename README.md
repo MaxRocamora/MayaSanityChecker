@@ -122,6 +122,8 @@ The category summary **Failed Nodes** counter reports the number of unique faile
 - Dropped PySide2/shiboken2 support; PySide6 only, minimum Maya 2025.
 - Failed Nodes counter reports unique failed node names per category.
 - Category summary and group icons refresh after running or fixing a single check or group.
+- Relaunching closes the previous window; no duplicated windows, log handlers or messages.
+- Maya main window is resolved at launch instead of import; logger setup no longer patches the global logging class.
 
 ## Changelog (v4.4.0)
 
