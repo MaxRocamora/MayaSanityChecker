@@ -29,11 +29,13 @@
 # added startup self-check logging, standardized check autofix node-name handling,
 # replaced print-based error reporting with logger calls, migrated legacy string
 # formatting to f-strings.
+# 12/2026 v5.0.0 PySide6 only (minimum Maya 2025), unique failed node summary,
+# group/category summary refresh after single check run or fix.
 # ----------------------------------------------------------------------------------------
 import os
 
-VERSION_MAJOR = 4
-VERSION_MINOR = 4
+VERSION_MAJOR = 5
+VERSION_MINOR = 0
 VERSION_PATCH = 0
 
 version = f'{VERSION_MAJOR}.{VERSION_MINOR}.{VERSION_PATCH}'

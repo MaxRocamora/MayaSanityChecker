@@ -2,10 +2,7 @@
 # Maya Sanity Checker / Maximiliano Rocamora
 # https://github.com/MaxRocamora/SanityChecker
 # ----------------------------------------------------------------------------------------
-try:
-    from PySide2.QtWidgets import QTreeWidgetItemIterator, QTreeWidget
-except ImportError:
-    from PySide6.QtWidgets import QTreeWidgetItemIterator, QTreeWidget
+from PySide6.QtWidgets import QTreeWidgetItemIterator, QTreeWidget
 
 from collections import defaultdict
 

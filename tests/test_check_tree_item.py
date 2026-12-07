@@ -70,10 +70,6 @@ class FakeTreeWidgetItem:
         """Set foreground brush for a column."""
         self._foregrounds[column] = brush
 
-    def setTextColor(self, column, color):
-        """Set text color for a column (PySide2 API)."""
-        self._foregrounds[column] = color
-
     def addChild(self, child):
         """Add a child item if not already attached (matches Qt behavior)."""
         if child not in self._children:
@@ -167,10 +163,10 @@ class FakeCheck:
         self.events.append('fix')
 
 
-@pytest.fixture(params=[2, 6], ids=['pyside2', 'pyside6'])
-def check_module(monkeypatch, request):
+@pytest.fixture
+def check_module(monkeypatch):
     """Import sanityChecker.widgets.check with stubbed Qt and Maya modules."""
-    qt_name = f'PySide{request.param}'
+    qt_name = 'PySide6'
     qt_widgets = types.ModuleType(f'{qt_name}.QtWidgets')
     qt_widgets.QTreeWidgetItem = FakeTreeWidgetItem
     qt_widgets.QMainWindow = object
@@ -197,9 +193,6 @@ def check_module(monkeypatch, request):
     maya_pkg = types.ModuleType('maya')
     maya_pkg.cmds = maya_cmds
 
-    other_qt = 'PySide6' if request.param == 2 else 'PySide2'
-    for suffix in ('', '.QtWidgets', '.QtGui', '.QtCore'):
-        monkeypatch.setitem(sys.modules, other_qt + suffix, None)
     monkeypatch.setitem(sys.modules, qt_name, pyside)
     monkeypatch.setitem(sys.modules, f'{qt_name}.QtWidgets', qt_widgets)
     monkeypatch.setitem(sys.modules, f'{qt_name}.QtGui', qt_gui)
@@ -228,20 +221,15 @@ def check_module(monkeypatch, request):
     maya_node = load_module('_test_maya_node', 'sanityChecker/widgets/maya_node.py')
     monkeypatch.setitem(sys.modules, 'sanityChecker.widgets.maya_node', maya_node)
     module = load_module('_test_check', 'sanityChecker/widgets/check.py')
-    assert module.PYSIDE_VERSION == request.param
     return module
 
 
-def _assert_text_color(item, pyside_version, expected_rgba):
-    """Assert that text color was applied using the expected Qt API."""
+def _assert_text_color(item, expected_rgba):
+    """Assert that text color was applied as a foreground brush."""
     foreground = item._foregrounds[0]
-    if pyside_version == 2:
-        assert isinstance(foreground, FakeColor)
-        assert foreground.args == expected_rgba
-    else:
-        assert isinstance(foreground, FakeBrush)
-        assert isinstance(foreground.color, FakeColor)
-        assert foreground.color.args == expected_rgba
+    assert isinstance(foreground, FakeBrush)
+    assert isinstance(foreground.color, FakeColor)
+    assert foreground.color.args == expected_rgba
 
 
 def test_fix_skips_mutation_when_fresh_scan_passes(check_module):
@@ -259,7 +247,7 @@ def test_fix_skips_mutation_when_fresh_scan_passes(check_module):
     assert item.status() == Status.PASS
     assert item.childCount() == 0
     assert item.text(0) == 'Clean Check'
-    _assert_text_color(item, check_module.PYSIDE_VERSION, (230, 255, 230))
+    _assert_text_color(item, (230, 255, 230))
 
 
 def test_fix_runs_fix_and_single_rerun_when_scan_fails(check_module):
@@ -277,7 +265,7 @@ def test_fix_runs_fix_and_single_rerun_when_scan_fails(check_module):
     assert item.status() == Status.PASS
     assert item.childCount() == 0
     assert item.text(0) == 'Dirty Check'
-    _assert_text_color(item, check_module.PYSIDE_VERSION, (230, 255, 230))
+    _assert_text_color(item, (230, 255, 230))
 
 
 def test_fix_does_not_duplicate_formatting_after_rerun(check_module):
@@ -307,7 +295,7 @@ def test_fix_does_not_duplicate_formatting_after_rerun(check_module):
     assert item.childCount() == 1
     assert item.child(0).text(0) == 'pCube1'
     assert item.text(0) == 'Persistent Check (1)'
-    _assert_text_color(item, check_module.PYSIDE_VERSION, (255, 50, 50, 255))
+    _assert_text_color(item, (255, 50, 50, 255))
 
 
 def test_fix_does_not_mutate_when_scan_raises(check_module):
@@ -357,4 +345,4 @@ def test_reset_state_clears_findings_and_appearance(check_module):
     assert item.childCount() == 0
     assert item.text(0) == 'Dirty Check'
     assert item._icons[0].path == 'stand_by'
-    _assert_text_color(item, check_module.PYSIDE_VERSION, (235, 235, 235))
+    _assert_text_color(item, (235, 235, 235))

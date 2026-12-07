@@ -2,16 +2,8 @@
 # Maya Sanity Checker / Maximiliano Rocamora
 # https://github.com/MaxRocamora/SanityChecker
 # ----------------------------------------------------------------------------------------
-try:
-    from PySide2.QtWidgets import QTreeWidgetItem
-    from PySide2.QtGui import QColor, QBrush
-
-    PYSIDE_VERSION = 2
-except ImportError:
-    from PySide6.QtWidgets import QTreeWidgetItem
-    from PySide6.QtGui import QColor, QBrush
-
-    PYSIDE_VERSION = 6
+from PySide6.QtWidgets import QTreeWidgetItem
+from PySide6.QtGui import QColor, QBrush
 
 from sanityChecker.libs.enums import Status
 from sanityChecker.widgets.maya_node import MayaNodeTreeItem
@@ -36,10 +28,7 @@ class CheckTreeItem(QTreeWidgetItem):
 
     def set_text_color(self, index: int, color: QColor):
         """Sets text color for this item."""
-        if PYSIDE_VERSION == 2:
-            self.setTextColor(index, color)
-        else:
-            self.setForeground(index, QBrush(color))
+        self.setForeground(index, QBrush(color))
 
     def name(self):
         """Returns name of this check."""

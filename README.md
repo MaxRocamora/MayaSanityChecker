@@ -11,7 +11,9 @@ The checks can be added or removed from the configuration file, same for categor
 **The best use case for this tool is to check the scene before publishing or sharing it with others.**  
 **Note:** Most of the checks are configured to my day to day needs, but you can edit the checks as per your requirements.
 
-## Install (Maya 2018/2019/2022/2024/2025/2026)
+## Install (Maya 2025+)
+
+Requires Maya 2025 or newer (Python 3.11, PySide6). PySide2 / older Maya versions are not supported since v5.0.0; use v4.4.0 for them.
 
 copy 'sanityChecker' folder into users/maya scripts folder
 
@@ -115,6 +117,12 @@ The category summary **Failed Nodes** counter reports the number of unique faile
 5. Implement the `fix` method in the class if can have autofix.
 6. Add the check to the configuration file.
 
+## Changelog (v5.0.0)
+
+- Dropped PySide2/shiboken2 support; PySide6 only, minimum Maya 2025.
+- Failed Nodes counter reports unique failed node names per category.
+- Category summary and group icons refresh after running or fixing a single check or group.
+
 ## Changelog (v4.4.0)
 
 - Fixed viewport smooth autofix execution.
@@ -126,7 +134,3 @@ The category summary **Failed Nodes** counter reports the number of unique faile
 - Added startup self-check logs (loaded checks, unresolved config entries, shared checks).
 - Standardized autofix methods to use explicit flagged node names.
 - Replaced legacy `%s`/`.format(...)` string formatting with f-strings.
-
-## Note
-
-On version 5.0.0 I will drop support for PySide2 and Maya 2018/2019, so the minimum requirements will be Maya 2025 and PySide6.

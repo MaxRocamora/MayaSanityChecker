@@ -5,12 +5,8 @@
 import contextlib
 import logging
 
-try:
-    from PySide2.QtWidgets import QPlainTextEdit
-    from PySide2.QtGui import QFont
-except ImportError:
-    from PySide6.QtWidgets import QPlainTextEdit
-    from PySide6.QtGui import QFont
+from PySide6.QtWidgets import QPlainTextEdit
+from PySide6.QtGui import QFont
 
 COLORS = {
     logging.DEBUG: 'yellow',

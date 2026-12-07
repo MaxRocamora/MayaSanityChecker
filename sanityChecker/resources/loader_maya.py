@@ -2,14 +2,9 @@
 # Maya Sanity Checker / Maximiliano Rocamora
 # https://github.com/MaxRocamora/SanityChecker
 # ----------------------------------------------------------------------------------------
-try:
-    from PySide2 import QtWidgets
-    from shiboken2 import wrapInstance
-    import maya.OpenMayaUI as omui
-except ImportError:
-    from PySide6 import QtWidgets
-    from shiboken6 import wrapInstance
-    import maya.OpenMayaUI as omui
+import maya.OpenMayaUI as omui
+from PySide6 import QtWidgets
+from shiboken6 import wrapInstance
 
 
 def get_maya_window():

@@ -5,11 +5,11 @@ Group icon refreshes after an individual check runs, is fixed, or raises (failed
 Failed node count keeps unique reported names; short and long names for the same node may count separately.
 No further execution/presentation split: the widgets plus the Qt-free summary helper are simple enough.
 
-2. Migrate to PySide6 only
-Remove PySide2 and shiboken2 compatibility.
-Preserve load(), custom checks, configuration and Python 3.11 compatibility.
-Decide first: supported Maya versions and whether to bump to v5.0.0.
-Validate in Maya 2025 and 2026 where available.
+2. Migrate to PySide6 only — done (v5.0.0)
+Removed PySide2/shiboken2 imports and version switches; tests stub PySide6 only.
+Minimum Maya 2025 (Python 3.11); load(), custom checks and configuration unchanged.
+Verified offscreen with real PySide6 6.5.3 (ui load + tree build).
+Pending: validate inside Maya 2025 and 2026.
 
 3. Simplify startup and logging
 Check launch, close and relaunch behavior; prevent duplicate windows, handlers and messages.

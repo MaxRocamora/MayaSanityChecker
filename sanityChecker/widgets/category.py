@@ -2,16 +2,8 @@
 # Maya Sanity Checker / Maximiliano Rocamora
 # https://github.com/MaxRocamora/SanityChecker
 # ----------------------------------------------------------------------------------------
-try:
-    from PySide2.QtWidgets import QTreeWidgetItem
-    from PySide2.QtGui import QColor, QBrush
-
-    PYSIDE_VERSION = 2
-except ImportError:
-    from PySide6.QtWidgets import QTreeWidgetItem
-    from PySide6.QtGui import QColor, QBrush
-
-    PYSIDE_VERSION = 6
+from PySide6.QtWidgets import QTreeWidgetItem
+from PySide6.QtGui import QColor, QBrush
 
 from sanityChecker.libs.enums import CategoryGroups
 from sanityChecker.widgets.group import GroupTreeItem
@@ -39,11 +31,8 @@ class CategoryTreeItem(QTreeWidgetItem):
             GroupTreeItem(self, name=group.value, checks=checks[group.value])
 
     def set_background_color(self, index: int, color: QColor):
-        """Sets text color for this item."""
-        if PYSIDE_VERSION == 2:
-            self.setBackgroundColor(index, color)
-        else:
-            self.setBackground(index, QBrush(color))
+        """Sets background color for this item."""
+        self.setBackground(index, QBrush(color))
 
     def name(self):
         """Returns name of this category."""

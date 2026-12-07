@@ -82,17 +82,9 @@ class FakeTreeWidgetItem:
         """Set foreground brush for a column."""
         self._foregrounds[column] = brush
 
-    def setTextColor(self, column, color):
-        """Set text color for a column (PySide2 API)."""
-        self._foregrounds[column] = color
-
     def setBackground(self, column, brush):
         """Set background brush for a column."""
         self._backgrounds[column] = brush
-
-    def setBackgroundColor(self, column, color):
-        """Set background color for a column (PySide2 API)."""
-        self._backgrounds[column] = color
 
     def setExpanded(self, expanded):
         """Record expanded state."""
@@ -151,15 +143,14 @@ def _load_module(name, path):
     return module
 
 
-def _install_qt_and_maya_stubs(monkeypatch, qt_version):
-    qt_name = f'PySide{qt_version}'
+def _install_qt_and_maya_stubs(monkeypatch):
+    qt_name = 'PySide6'
     qt_widgets = types.ModuleType(f'{qt_name}.QtWidgets')
     qt_widgets.QTreeWidget = FakeTreeWidget
     qt_widgets.QTreeWidgetItem = FakeTreeWidgetItem
     qt_widgets.QTreeWidgetItemIterator = FakeTreeWidgetItemIterator
     qt_widgets.QMainWindow = object
     qt_widgets.QMenu = object
-    qt_widgets.QAction = object
     qt_widgets.QPushButton = object
     qt_widgets.QGraphicsDropShadowEffect = object
 
@@ -188,9 +179,6 @@ def _install_qt_and_maya_stubs(monkeypatch, qt_version):
     maya_pkg = types.ModuleType('maya')
     maya_pkg.cmds = maya_cmds
 
-    other_qt = 'PySide6' if qt_version == 2 else 'PySide2'
-    for suffix in ('', '.QtWidgets', '.QtGui', '.QtCore', '.QtUiTools'):
-        monkeypatch.setitem(sys.modules, other_qt + suffix, None)
     monkeypatch.setitem(sys.modules, qt_name, pyside)
     monkeypatch.setitem(sys.modules, f'{qt_name}.QtWidgets', qt_widgets)
     monkeypatch.setitem(sys.modules, f'{qt_name}.QtGui', qt_gui)
@@ -250,10 +238,10 @@ def _install_qt_and_maya_stubs(monkeypatch, qt_version):
     return warnings, done_messages
 
 
-@pytest.fixture(params=[2, 6], ids=['pyside2', 'pyside6'])
-def tree_env(monkeypatch, request):
+@pytest.fixture
+def tree_env(monkeypatch):
     """Load TreeController and widgets with stubbed Qt and Maya modules."""
-    warnings, done_messages = _install_qt_and_maya_stubs(monkeypatch, request.param)
+    warnings, done_messages = _install_qt_and_maya_stubs(monkeypatch)
 
     maya_node_mod = _load_module(
         '_test_sc_maya_node', 'sanityChecker/widgets/maya_node.py'
