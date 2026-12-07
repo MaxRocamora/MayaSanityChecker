@@ -1,9 +1,9 @@
 Remaining plan
 
-1. Finish result handling
-Refresh the group icon after an individual check runs or is fixed.
-Keep counting unique reported names; short and long names for the same node may count separately.
-Separate execution from presentation further only if it makes the tool simpler.
+1. Finish result handling — done
+Group icon refreshes after an individual check runs, is fixed, or raises (failed / passed / stand-by).
+Failed node count keeps unique reported names; short and long names for the same node may count separately.
+No further execution/presentation split: the widgets plus the Qt-free summary helper are simple enough.
 
 2. Migrate to PySide6 only
 Remove PySide2 and shiboken2 compatibility.

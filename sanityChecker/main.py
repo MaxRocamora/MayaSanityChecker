@@ -184,18 +184,26 @@ class SanityChecker(QMainWindow):
             self.update_category_summary(self._category_for_item(item))
 
     def run_check(self, item: QTreeWidgetItem):
-        """Runs a single check and refreshes its category summary."""
+        """Runs a single check and refreshes its group icon and category summary."""
         try:
             item.run()
         finally:
-            self.update_category_summary(self._category_for_item(item))
+            self._refresh_check_parents(item)
 
     def fix_check(self, item: QTreeWidgetItem):
-        """Runs autofix on a single check and refreshes its category summary."""
+        """Runs autofix on a single check and refreshes its group and category."""
         try:
             item.fix()
         finally:
-            self.update_category_summary(self._category_for_item(item))
+            self._refresh_check_parents(item)
+
+    def _refresh_check_parents(self, item: QTreeWidgetItem):
+        """Refresh the owning group icon and category summary of a check item."""
+        parent_attr = getattr(item, 'parent', None)
+        group = parent_attr() if callable(parent_attr) else None
+        if getattr(group, 'item_type', None) == 'group':
+            group.refresh_state()
+        self.update_category_summary(self._category_for_item(item))
 
     def _category_for_item(self, item: QTreeWidgetItem):
         """Return the owning category item for any tree item, or None."""

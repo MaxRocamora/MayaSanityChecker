@@ -694,6 +694,52 @@ def test_group_check_and_autofix_refresh_category_summary(ui_env, monkeypatch):
     assert high_item.status() == Status.FAIL
 
 
+def test_single_check_run_and_fix_refresh_group_icon(ui_env, monkeypatch):
+    """Group icon follows individual check runs, fixes, and partial results."""
+    fixable = _make_check_cls(
+        ui_env.Check,
+        'fixable',
+        'Fixable',
+        CategoryGroups.MESHES,
+        SeverityLevels.CRITICAL,
+        [['pCube1'], ['pCube1'], []],
+        autofix=True,
+    )
+    clean = _make_check_cls(
+        ui_env.Check,
+        'clean',
+        'Clean',
+        CategoryGroups.MESHES,
+        SeverityLevels.HIGH,
+        [[]],
+    )
+
+    app, tree = _build_app(
+        ui_env,
+        monkeypatch,
+        [fixable, clean],
+        {'scene': ['fixable', 'clean']},
+    )
+    meshes_group = _find_group(tree.topLevelItems()[0], CategoryGroups.MESHES)
+    fixable_item, clean_item = meshes_group.get_children()
+
+    app.run_check(clean_item)
+    assert meshes_group._icons[0].path == 'group'
+
+    app.run_check(fixable_item)
+    assert meshes_group._icons[0].path == 'failed'
+
+    app.fix_check(fixable_item)
+    assert meshes_group._icons[0].path == 'passed'
+
+    monkeypatch.setattr(
+        clean_item.check, 'run', lambda: (_ for _ in ()).throw(RuntimeError('boom'))
+    )
+    with pytest.raises(RuntimeError, match='boom'):
+        app.run_check(clean_item)
+    assert meshes_group._icons[0].path == 'group'
+
+
 def test_selection_and_clear_never_show_other_category_or_false_pass(ui_env, monkeypatch):
     """Switching categories or clearing resets summary to the selected category state."""
     check_a = _make_check_cls(

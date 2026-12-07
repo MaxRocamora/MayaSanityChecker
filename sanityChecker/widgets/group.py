@@ -53,19 +53,29 @@ class GroupTreeItem(QTreeWidgetItem):
 
     def run(self):
         """Run checks inside this category groups."""
-        _error = False
         self.setIcon(0, Icons.check)
         try:
             for check_widget in self.get_children():
                 check_widget.run()
-                if check_widget.status() == Status.FAIL:
-                    _error = True
         except Exception:
             self.reset_state()
             raise
 
-        # if at least one check failed, set group icon to failed
-        self.setIcon(0, Icons.failed) if _error else self.setIcon(0, Icons.passed)
+        self.refresh_state()
+
+    def refresh_state(self):
+        """Sets group icon from current check results.
+
+        Failed if any executed check failed, passed if every check has run,
+        otherwise the default stand-by group icon.
+        """
+        checks = self.get_children()
+        if any(check.has_run and check.status() == Status.FAIL for check in checks):
+            self.setIcon(0, Icons.failed)
+        elif checks and all(check.has_run for check in checks):
+            self.setIcon(0, Icons.passed)
+        else:
+            self.setIcon(0, self.icon())
 
     def fix(self):
         """Fix and re-run checks for this category group."""
