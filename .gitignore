@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 *.rar
 *.code-workspace
+.venv/
