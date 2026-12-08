@@ -220,6 +220,7 @@ class SanityChecker(QMainWindow):
                 level=check_widget.check.level(),
                 failed_nodes=extract_node_names(check_widget.check.nodes()),
                 has_run=check_widget.has_run,
+                has_failed=check_widget.check.status() == Status.FAIL,
             )
             for group in category_item.get_children()
             for check_widget in group.get_children()

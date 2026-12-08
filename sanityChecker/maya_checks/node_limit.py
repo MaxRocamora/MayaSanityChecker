@@ -14,7 +14,7 @@ name = f'Scene Total Nodes: Limit of {LIMIT}'
 group = CategoryGroups.NODES
 description = 'Scene exceeds the node limit'
 level = SeverityLevels.LOW
-autofix = True
+autofix = False
 hint = 'Check the amount of nodes on your scene'
 
 
@@ -28,4 +28,4 @@ class Check(Check):
 
         total = len(cmds.ls())
         if total >= LIMIT:
-            self.add_failed_node(f'Scene Node Limit exceeded ({total})')
+            self.set_failure_message(f'Scene Node Limit exceeded ({total})')

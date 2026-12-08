@@ -138,6 +138,10 @@ class FakeCheck:
         """Return status summary message."""
         return f'{self._name} Test {self.status()}! ({len(self._nodes)})'
 
+    def failure_message(self):
+        """Return the check-level failure message."""
+        return ''
+
     def nodes(self):
         """Return current flagged nodes."""
         return self._nodes

@@ -22,11 +22,12 @@ SUMMARY_SEVERITIES = (
 
 @dataclass(frozen=True)
 class CheckResultSnapshot:
-    """Immutable snapshot of a single check's execution and flagged node names."""
+    """Immutable snapshot of a check's execution, failure and flagged node names."""
 
     level: int
     failed_nodes: tuple[str, ...]
     has_run: bool = False
+    has_failed: bool = False
 
 
 @dataclass(frozen=True)
@@ -86,7 +87,10 @@ def _severity_status(
 ) -> Status:
     """Compute summary status for a single severity level."""
     level_entries = [entry for entry in entries if entry.level == severity.value]
-    if any(entry.has_run and entry.failed_nodes for entry in level_entries):
+    if any(
+        entry.has_run and (entry.has_failed or entry.failed_nodes)
+        for entry in level_entries
+    ):
         return Status.FAIL
     if level_entries:
         return (

@@ -163,6 +163,22 @@ def test_summarize_ignores_nodes_from_unrun_snapshots():
     }
 
 
+def test_summarize_scene_failure_without_counting_a_node():
+    """Check-level failures affect severity but not the failed node count."""
+    summary = summarize_category(
+        [
+            CheckResultSnapshot(
+                level=SeverityLevels.HIGH.value,
+                failed_nodes=(),
+                has_run=True,
+                has_failed=True,
+            )
+        ]
+    )
+    assert summary.failed_node_count == 0
+    assert summary.severity_status[SeverityLevels.HIGH] == Status.FAIL
+
+
 # ----------------------------------------------------------------------------------------
 # UI summary integration tests with Qt/Maya stubs
 # ----------------------------------------------------------------------------------------

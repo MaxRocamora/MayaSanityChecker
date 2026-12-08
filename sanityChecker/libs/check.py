@@ -40,6 +40,7 @@ class Check:
         self._has_autofix = autofix
         self._fix_hint = hint
         self._nodes = FlagNodes(self)
+        self._failure_message = ''
 
     def __str__(self) -> str:
         """Returns check class name."""
@@ -82,11 +83,14 @@ class Check:
 
     def status_message(self) -> str:
         """Returns message for ui title."""
-        return f'{self.name()} Test {self.status()}! ({len(self._nodes)})'
+        message = f'{self.name()} Test {self.status()}! ({len(self._nodes)})'
+        if self._failure_message:
+            message += f' - {self._failure_message}'
+        return message
 
     def status(self) -> str:
         """Returns waiting, passed, or failed string also used by .icon()."""
-        return Status.PASS if not len(self.nodes()) else Status.FAIL
+        return Status.FAIL if self._failure_message or self.nodes() else Status.PASS
 
     def stand_by_icon(self) -> str:
         """Returns icon for this check."""
@@ -104,9 +108,18 @@ class Check:
         """Add a flagged node to the list."""
         self._nodes.add(node)
 
+    def set_failure_message(self, message: str):
+        """Report a check-level failure not associated with a Maya node."""
+        self._failure_message = message
+
+    def failure_message(self) -> str:
+        """Return the check-level failure message, if present."""
+        return self._failure_message
+
     def reset(self):
-        """Clear flagged nodes."""
+        """Clear flagged nodes and check-level failure."""
         self._nodes.clear()
+        self._failure_message = ''
 
     def nodes(self):
         """Returns a list of flagged nodes."""

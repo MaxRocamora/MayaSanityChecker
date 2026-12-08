@@ -418,6 +418,71 @@ def test_clear_tree_resets_check_findings_and_appearance(tree_env, monkeypatch):
     assert check_item._icons[0].path == 'stand_by'
 
 
+@pytest.mark.parametrize('total', [2000, 4297])
+def test_node_limit_reports_scene_failure_without_fake_node(tree_env, monkeypatch, total):
+    """A scene-wide limit failure must not be resolved or selected as a Maya node."""
+    node_limit = _load_module(
+        '_test_sc_node_limit', 'sanityChecker/maya_checks/node_limit.py'
+    )
+    maya_cmds = sys.modules['maya.cmds']
+
+    def ls(*args, **kwargs):
+        assert not args and not kwargs
+        return [f'node{i}' for i in range(total)]
+
+    monkeypatch.setattr(maya_cmds, 'ls', ls)
+    check = node_limit.Check()
+    item = sys.modules['sanityChecker.widgets.check'].CheckTreeItem(
+        None, name=check.name(), check=check
+    )
+    item.run()
+
+    assert check.status() == Status.FAIL
+    assert len(check.nodes()) == 0
+    assert f'Scene Node Limit exceeded ({total})' in item.text(0)
+    assert item.childCount() == 0
+    assert not check.has_autofix()
+
+    monkeypatch.setattr(maya_cmds, 'ls', lambda: ['node'] * (node_limit.LIMIT - 1))
+    item.run()
+    assert check.status() == Status.PASS
+    assert item.text(0) == check.name()
+
+
+def test_scene_failure_updates_group_and_category_without_counting_a_node(
+    tree_env, monkeypatch
+):
+    """A check-level failure propagates through the group and severity summary."""
+    node_limit = _load_module(
+        '_test_sc_node_limit_summary', 'sanityChecker/maya_checks/node_limit.py'
+    )
+    monkeypatch.setattr(sys.modules['maya.cmds'], 'ls', lambda: ['node'] * 2000)
+    check = node_limit.Check()
+    check._level = SeverityLevels.HIGH
+    group = sys.modules['sanityChecker.widgets.group'].GroupTreeItem(
+        None, 'nodes', [check]
+    )
+    group.run()
+    assert group._icons[0].path == 'failed'
+
+    values = {}
+    app = object.__new__(tree_env.main_mod.SanityChecker)
+    app.ui = types.SimpleNamespace(
+        grp_category=types.SimpleNamespace(setTitle=lambda value: None),
+        lbl_failed_nodes=types.SimpleNamespace(
+            setText=lambda value: values.update(count=value)
+        ),
+        lbl_icon_1=types.SimpleNamespace(setPixmap=lambda value: None),
+        lbl_icon_2=types.SimpleNamespace(
+            setPixmap=lambda value: values.update(high=value.path)
+        ),
+        lbl_icon_3=types.SimpleNamespace(setPixmap=lambda value: None),
+    )
+    category = types.SimpleNamespace(name=lambda: 'scene', get_children=lambda: [group])
+    app.update_category_summary(category)
+    assert values == {'count': '0', 'high': 'failed'}
+
+
 def test_run_selected_handles_node_and_runnable_items(tree_env):
     """Run Selected should warn on a node item and retain runnable/empty behavior."""
     events = []

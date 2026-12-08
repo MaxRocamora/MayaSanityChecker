@@ -68,7 +68,7 @@ I recommend editing the checks as per your requirements.
 - blindDataTemplate Node
 - Unconnected createColorSet Nodes
 - GroupID Nodes
-- Scene Total Nodes: Limit of 2000
+- Scene Total Nodes: Limit of 2000 (fails at 2000 or more; fix manually)
 - Model Orphan Nodes
 - Scene Orphan Nodes
 - Unconnected Nodes
